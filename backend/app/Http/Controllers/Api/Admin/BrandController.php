@@ -13,7 +13,7 @@ class BrandController extends Controller
 
     public function index()
     {
-        $brands = Brand::orderBy('name')->get();
+         $brands = Brand::orderBy('id', 'desc')->get();
         return $this->success($brands, 'Lấy danh sách thương hiệu thành công');
     }
 

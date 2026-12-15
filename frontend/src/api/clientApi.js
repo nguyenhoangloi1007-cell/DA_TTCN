@@ -26,6 +26,12 @@ export const cancelMyOrder = (id) => axiosClient.post(`/my-orders/${id}/cancel`)
 export const getProductReviews = (slug) => axiosClient.get(`/products/${slug}/reviews`);
 export const submitReview = (slug, data) => axiosClient.post(`/products/${slug}/reviews`, data);
 
+export const createMomoLink = (order_id) => axiosClient.post('/payment/momo/create', { order_id });
+export const createSepayQR = (order_id) => axiosClient.post('/payment/sepay/create', { order_id });
+
+export const getActiveCoupons = () => axiosClient.get('/coupons/active');
+
+
 export const updateProfileAvatar = (file) => {
   const formData = new FormData();
   formData.append('avatar', file);

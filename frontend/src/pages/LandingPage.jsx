@@ -3,10 +3,11 @@ import { ArrowRight, Loader2, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getHomeData } from '../api/clientApi';
 import ProductCard from '../components/product/ProductCard';
+import CouponPopup from '../components/coupon/CouponPopup'; // Thêm import
 
-// --- COMPONENT PHỤ ĐỂ TÁI SỬ DỤNG LAYOUT CHO CÁC SECTION ---
+
+// Component phụ để tái sử dụng Layout cho các Section
 const ProductSection = ({ title, products, isFlashSale = false }) => {
-  // Nếu không có sản phẩm nào thì ẩn luôn cả section
   if (!products || products.length === 0) return null;
 
   return (
@@ -29,6 +30,67 @@ const ProductSection = ({ title, products, isFlashSale = false }) => {
         ))}
       </div>
     </section>
+  );
+};
+
+// Component Slider cho Banner
+const HeroSlider = () => {
+  const [currentSlide, setCurrentSlide] = useState(0);
+  // Mảng chứa 2 tấm ảnh (Lưu trong thư mục public)
+  const images = [
+    "/banner.png", 
+    "/banner1.jpg" 
+  ];
+
+  // Tự động trượt sau mỗi 4 giây
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % images.length);
+    }, 7000);
+
+    return () => clearInterval(timer); // Xóa bộ đếm khi component unmount
+  }, [images.length]);
+
+  return (
+    // Thêm max-w-[1200px] để banner không tràn viền, mx-auto để căn giữa
+    <div className="max-w-[1200px] mx-auto px-4 mt-6 mb-10">
+      {/* Bo góc và đổ bóng nhẹ cho banner */}
+      <section className="w-full relative overflow-hidden rounded-2xl shadow-sm bg-gray-100 group">
+        
+        {/* Đặt chiều cao cố định (VD: 500px trên PC, 300px trên mobile) */}
+        <div 
+          className="flex transition-transform duration-700 ease-in-out h-[300px] md:h-[400px] lg:h-[550px] w-full"
+          style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+        >
+          {images.map((img, index) => (
+            <div key={index} className="w-full h-full flex-shrink-0 relative">
+              {/* object-cover để ảnh tự cắt cho vừa khung mà không bị méo */}
+              <img 
+                src={img} 
+                alt={`Banner ${index + 1}`} 
+                className="w-full h-full  object-center block" 
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Các dấu chấm (Dots) điều hướng */}
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+          {images.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => setCurrentSlide(index)}
+              className={`w-3 h-3 rounded-full transition-all duration-300 ${
+                currentSlide === index 
+                  ? 'bg-white w-6' 
+                  : 'bg-white/50 hover:bg-white' 
+              }`}
+              aria-label={`Chuyển đến ảnh ${index + 1}`}
+            />
+          ))}
+        </div>
+      </section>
+    </div>
   );
 };
 
@@ -58,39 +120,36 @@ export default function LandingPage() {
     );
   }
 
-  // Phân bổ dữ liệu thật từ API
+  // Phân bổ dữ liệu
   const newProducts = data?.new_products?.slice(0, 5) || [];
   const bestSellers = data?.best_sellers?.slice(0, 5) || [];
   const flashSales = data?.flash_sales?.slice(0, 5) || [];
-  const featuredProducts = data?.featured_products?.slice(0, 8) || [];
+  const featuredProducts = data?.featured_products?.slice(0, 5) || [];
 
   return (
     <div className="pb-20">
-      
-      {/* SECTION 1: BANNER */}
-      <section className="w-full bg-[#f0f0f0] relative overflow-hidden mb-6">
-        <div className="max-w-[1400px] mx-auto flex justify-center">
-            <img 
-              src="/banner1.jpg" 
-              alt="Banner" 
-              className="w-full h-auto object-cover mix-blend-multiply"
-            />
-        </div>
-      </section>
+            <CouponPopup /> {/* Thêm component vào đây */}
 
-      {/* SECTION 2-5 */}
-      <ProductSection title="Sản phẩm mới" products={newProducts} />
-      <ProductSection title="Sản phẩm bán chạy" products={bestSellers} />
       
-      {/* Section Flash Sale (Có icon tia sét) */}
+      {/* SECTION 1: BANNER SLIDER */}
+      <HeroSlider />
+
+      {/* SECTION 2: FLASH SALE */}
       <div className="bg-red-50/50 my-6 border-y border-red-100">
-        <ProductSection title="Flash Sale" products={flashSales} isFlashSale={true} />
+        <ProductSection title="Flash Sale - Giờ Vàng" products={flashSales} isFlashSale={true} />
       </div>
 
+      {/* SECTION 3: SẢN PHẨM MỚI */}
+      <ProductSection title="Sản phẩm mới" products={newProducts} />
+
+      {/* SECTION 4: SẢN PHẨM BÁN CHẠY */}
+      <ProductSection title="Sản phẩm bán chạy" products={bestSellers} />
+
+      {/* SECTION 5: SẢN PHẨM NỔI BẬT */}
       <ProductSection title="Sản phẩm nổi bật" products={featuredProducts} />
 
-      {/* Nếu Database chưa có sản phẩm nào, hiện thông báo */}
-      {!loading && !newProducts.length && !featuredProducts.length && (
+      {/* Nếu Database chưa có sản phẩm nào */}
+      {!loading && !newProducts.length && !featuredProducts.length && !flashSales.length && (
          <div className="text-center py-20 text-gray-500 font-medium">
             Hệ thống chưa có sản phẩm nào. Vui lòng vào trang Quản trị để thêm sản phẩm mới!
          </div>

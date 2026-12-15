@@ -12,6 +12,8 @@ import ShopPage from './pages/ShopPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
+import CheckoutSepayPage from './pages/CheckoutSepayPage';
+import MomoResultPage from './pages/MomoResultPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
@@ -25,6 +27,11 @@ import AdminProductForm from './pages/admin/AdminProductForm';
 import AdminOrderPage from './pages/admin/AdminOrderPage';
 import AdminUserPage from './pages/admin/AdminUserPage';
 import AdminReviewPage from './pages/admin/AdminReviewPage';
+
+import AdminCouponPage from './pages/admin/AdminCouponPage';
+import PromoPage from './pages/PromoPage'; // Thêm import
+
+
 
 // --- 1. LAYOUT KHÁCH HÀNG (Có Header & Footer) ---
 const ClientLayout = () => (
@@ -68,6 +75,9 @@ function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/checkout/sepay-qr/:id" element={<CheckoutSepayPage />} />
+            <Route path="/khuyen-mai" element={<PromoPage />} />
+
           </Route>
         </Route>
 
@@ -89,6 +99,11 @@ function App() {
             <Route path="users" element={<AdminUserPage />} />
             
             <Route path="reviews" element={<AdminReviewPage />} /> 
+
+            <Route path="coupons" element={<AdminCouponPage />} />
+
+            
+
             
             <Route path="coupons" element={<div className="p-10 text-center text-xl font-bold text-gray-500">Quản lý Khuyến mãi (Đang phát triển)</div>} />
           </Route>

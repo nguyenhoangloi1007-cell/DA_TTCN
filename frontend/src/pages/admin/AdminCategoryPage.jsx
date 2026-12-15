@@ -75,7 +75,7 @@ export default function AdminCategoryPage() {
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-gray-900">Quản lý Danh mục</h1>
         <button onClick={handleAdd} className="bg-ink-900 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-black transition font-medium shadow-sm">
-          <Plus size={18} /> Thêm Danh mục
+           Thêm Danh mục
         </button>
       </div>
 
@@ -102,16 +102,16 @@ export default function AdminCategoryPage() {
                   <td className="p-4 font-bold text-gray-900">{cat.name}</td>
                   <td className="p-4 text-gray-500 text-sm">{cat.parent ? cat.parent.name : '---'}</td>
                   <td className="p-4">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${cat.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                    <span className={`px-2.5 py-1 rounded-full text-350  ${cat.status === 'active' ? 'bg-white-200 text-black-700' : 'bg-red-100 text-red-700'}`}>
                       {cat.status === 'active' ? 'Hoạt động' : 'Đã ẩn'}
                     </span>
                   </td>
                   <td className="p-4 flex justify-end gap-2">
-                    <button onClick={() => handleEdit(cat)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Sửa">
-                      <Edit size={18} />
+                    <button onClick={() => handleEdit(cat)} className="p-2 text-black-600 hover:bg-blue-50 rounded-lg transition-colors" title="Sửa">
+                      Sửa
                     </button>
-                    <button onClick={() => handleDelete(cat.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Xóa">
-                      <Trash2 size={18} />
+                    <button onClick={() => handleDelete(cat.id)} className="p-2 text-black-600 hover:bg-red-50 rounded-lg transition-colors" title="Xóa">
+                      Xóa
                     </button>
                   </td>
                 </tr>

@@ -6,6 +6,10 @@ use App\Http\Controllers\Api\Admin\ProductController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\Admin\OrderController;
 use App\Http\Controllers\Api\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\CouponController;
+
+
 
 
 
@@ -29,6 +33,15 @@ Route::get('/orders', [OrderController::class, 'index']);
     Route::get('/reviews', [AdminReviewController::class, 'index']);
 Route::put('/reviews/{id}/status', [AdminReviewController::class, 'updateStatus']);
 Route::delete('/reviews/{id}', [AdminReviewController::class, 'destroy']);
+
+Route::get('/dashboard', [DashboardController::class, 'index']);
+
+Route::get('/coupons', [CouponController::class, 'index']);
+Route::post('/coupons', [CouponController::class, 'store']);
+Route::put('/coupons/{id}', [CouponController::class, 'update']);
+Route::delete('/coupons/{id}', [CouponController::class, 'destroy']);
+
+
     
 
     // API lấy data cho các Dropdown (Size, Màu)

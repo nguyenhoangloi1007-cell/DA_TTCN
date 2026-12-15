@@ -5,6 +5,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Coupon;
+use App\Models\CouponUsage;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +28,8 @@ class OrderController extends Controller
             'shipping_ward' => 'required|string',
             'shipping_address_line' => 'required|string',
             'note' => 'nullable|string',
+            'pttt' => 'required|in:cod,bank,momo',
+            'coupon_code' => 'nullable|string',
         ]);
 
         $user = $request->user();
@@ -38,7 +42,6 @@ class OrderController extends Controller
         try {
             DB::beginTransaction();
 
-            // Lấy giỏ hàng kèm theo biến thể, sản phẩm, ảnh, giảm giá
             $cartItems = $cart->items()->with([
                 'variant.size', 
                 'variant.color', 
@@ -48,7 +51,7 @@ class OrderController extends Controller
             
             $subtotal = 0;
             
-            // 1. Tính tổng tiền
+            // 1. Tính tổng tiền gốc
             foreach ($cartItems as $item) {
                 if (!$item->variant || !$item->variant->product) {
                     throw new \Exception('Sản phẩm không tồn tại trong giỏ hàng');
@@ -60,12 +63,37 @@ class OrderController extends Controller
                 $subtotal += $finalPrice * $item->quantity;
             }
 
-            $shippingFee = 0;
-            $total = $subtotal + $shippingFee;
+            // 2. Tính toán mã giảm giá (Nếu có)
+            $discountAmount = 0;
+            $couponId = null;
+            $couponCode = null;
 
-            // 2. Tạo Đơn hàng
+            if ($request->filled('coupon_code')) {
+                $coupon = Coupon::where('code', $request->coupon_code)->first();
+                if ($coupon) {
+                    $check = $coupon->isValidFor($subtotal, $user->id);
+                    if ($check['success']) {
+                        $discountAmount = $check['discount'];
+                        $couponId = $coupon->id;
+                        $couponCode = $coupon->code;
+                    }
+                }
+            }
+
+            $shippingFee = 0;
+            $total = $subtotal + $shippingFee - $discountAmount;
+            if ($total < 0) $total = 0;
+
+            // ==========================================
+            // XỬ LÝ TRẠNG THÁI THANH TOÁN BAN ĐẦU
+            // Nếu chọn SePay (bank) -> Đã thanh toán luôn
+            // Nếu chọn COD hoặc MoMo -> Chưa thanh toán
+            // ==========================================
+            $initialPaymentStatus = ($request->pttt === 'bank') ? 'paid' : 'unpaid';
+
+            // 3. Tạo Đơn hàng
             $order = Order::create([
-                'order_code' => 'ORD-' . strtoupper(Str::random(8)),
+                'order_code' => 'ORD' . strtoupper(Str::random(8)),
                 'user_id' => $user->id,
                 'recipient_name' => $request->recipient_name,
                 'recipient_phone' => $request->recipient_phone,
@@ -75,16 +103,18 @@ class OrderController extends Controller
                 'shipping_ward' => $request->shipping_ward,
                 'shipping_address_line' => $request->shipping_address_line,
                 'subtotal' => $subtotal,
-                'discount_amount' => 0,
+                'discount_amount' => $discountAmount,
                 'shipping_fee' => $shippingFee,
                 'total' => $total,
+                'coupon_id' => $couponId,
+                'coupon_code' => $couponCode,
                 'status' => 'pending',
-                'payment_method' => 'cod',
-                'payment_status' => 'unpaid',
+                'payment_method' => $request->pttt, 
+                'payment_status' => $initialPaymentStatus, // <-- Áp dụng logic mới
                 'note' => $request->note,
             ]);
 
-            // 3. Lưu chi tiết đơn & Trừ kho
+            // 4. Lưu chi tiết đơn & Trừ kho
             foreach ($cartItems as $item) {
                 $variant = $item->variant;
                 $product = $variant->product;
@@ -93,7 +123,6 @@ class OrderController extends Controller
                 $discount = $product->active_discount;
                 $finalPrice = $discount > 0 ? $basePrice * (100 - $discount) / 100 : $basePrice;
 
-                // Lấy ảnh: Ưu tiên ảnh của biến thể, nếu không có thì lấy ảnh đầu tiên của sản phẩm
                 $image = $variant->image;
                 if (!$image && $product->images->first()) {
                     $image = $product->images->first()->image_url;
@@ -113,14 +142,22 @@ class OrderController extends Controller
                     'subtotal' => $finalPrice * $item->quantity,
                 ]);
 
-                // Trừ kho
                 $variant->decrement('stock_quantity', $item->quantity);
-                
-                // Cộng lượt bán
                 $product->increment('sold_count', $item->quantity);
             }
 
-            // 4. Xóa giỏ hàng
+            // 5. Ghi nhận lịch sử dùng mã (Nếu có)
+            if ($couponId) {
+                CouponUsage::create([
+                    'coupon_id' => $couponId,
+                    'user_id' => $user->id,
+                    'order_id' => $order->id,
+                    'used_at' => now()
+                ]);
+                Coupon::where('id', $couponId)->increment('used_count');
+            }
+
+            // 6. Xóa giỏ hàng
             $cart->items()->delete();
 
             DB::commit();
@@ -129,7 +166,6 @@ class OrderController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            // Ghi log chi tiết ra file để dễ debug
             Log::error('Lỗi thanh toán: ' . $e->getMessage(), [
                 'file' => $e->getFile(),
                 'line' => $e->getLine()

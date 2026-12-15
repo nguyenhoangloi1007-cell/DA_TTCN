@@ -1,16 +1,22 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom'; // Thêm useLocation
 import { useCartStore } from '../store/useCartStore';
 import { useAuthStore } from '../store/useAuthStore';
 import axiosClient from '../api/axiosClient';
-import { Loader2, CheckCircle } from 'lucide-react';
+import { createMomoLink } from '../api/clientApi';
+import { Loader2, CheckCircle, Truck, CreditCard, Wallet } from 'lucide-react';
 
 export default function CheckoutPage() {
   const { items, total, fetchCart, clearCart } = useCartStore();
   const { user } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation(); // Lấy state từ trang Cart chuyển sang
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [isOrderPlaced, setIsOrderPlaced] = useState(false);
+
+  // Lấy mã giảm giá được truyền từ trang giỏ hàng (nếu có)
+  const appliedCouponCode = location.state?.couponCode || '';
 
   const [formData, setFormData] = useState({
     recipient_name: user?.name || '',
@@ -20,40 +26,60 @@ export default function CheckoutPage() {
     shipping_district: '',
     shipping_ward: '',
     shipping_address_line: '',
-    note: ''
+    note: '',
+    pttt: 'cod' 
   });
 
   useEffect(() => {
-    if (items.length === 0) navigate('/cart'); 
-  }, [items, navigate]);
+    if (items.length === 0 && !isOrderPlaced) {
+        navigate('/cart'); 
+    }
+  }, [items, navigate, isOrderPlaced]);
 
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       setLoading(true);
-      await axiosClient.post('/checkout', formData);
-      setSuccess(true);
+      
+      // Gắn thêm coupon_code
+      const payload = {
+        ...formData,
+        coupon_code: appliedCouponCode 
+      };
+
+      const res = await axiosClient.post('/checkout', payload);
+      const orderData = res.data; 
+      
+      setIsOrderPlaced(true); 
       clearCart(); 
-    } catch (error) {
-      console.error("Lỗi đặt hàng:", error);
-      
-      // Hiển thị lỗi chi tiết từ Backend thay vì "Network Error"
-      let errorMsg = 'Có lỗi xảy ra khi đặt hàng';
-      if (error.response && error.response.data && error.response.data.message) {
-        errorMsg = error.response.data.message;
-      } else if (error.message) {
-        errorMsg = error.message;
+
+      if (formData.pttt === 'momo') {
+          const momoRes = await createMomoLink(orderData.id);
+          window.location.href = momoRes.data.payUrl; 
+      } 
+      else if (formData.pttt === 'bank') {
+          navigate(`/checkout/sepay-qr/${orderData.id}`);
+      } 
+      else {
+          setSuccess(true); 
       }
-      
-      alert(errorMsg);
+
+    } catch (error) {
+      alert(error.message || 'Có lỗi xảy ra');
+      setIsOrderPlaced(false); 
     } finally {
       setLoading(false);
     }
   };
 
   const formatPrice = (price) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+
+  // Nếu có mã giảm giá, hiển thị giảm giá ra cho người dùng thấy ở màn hình thanh toán
+  const displayTotal = total; 
 
   if (success) {
     return (
@@ -71,8 +97,8 @@ export default function CheckoutPage() {
       <h1 className="text-2xl font-extrabold uppercase mb-8 border-b pb-4">Thanh Toán</h1>
       
       <form onSubmit={handleSubmit} className="flex flex-col lg:flex-row gap-8">
-        {/* Form giao hàng */}
         <div className="flex-1 space-y-6">
+          {/* Thông tin giao hàng */}
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
             <h2 className="text-lg font-bold mb-4">Thông tin giao hàng</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -111,11 +137,30 @@ export default function CheckoutPage() {
             </div>
           </div>
           
+          {/* Phương thức thanh toán */}
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
              <h2 className="text-lg font-bold mb-4">Phương thức thanh toán</h2>
-             <div className="border border-black rounded-lg p-4 bg-gray-50 flex items-center gap-3">
-                <input type="radio" checked readOnly className="w-4 h-4 accent-black" />
-                <span className="font-medium">Thanh toán khi nhận hàng (COD)</span>
+             
+             <div className="space-y-3">
+                <label className={`flex items-center gap-3 p-4 border rounded-lg cursor-pointer transition-all ${formData.pttt === 'cod' ? 'border-ink-900 bg-gray-50 ring-1 ring-ink-900' : 'border-gray-200 hover:border-gray-300'}`}>
+                    <input type="radio" name="pttt" value="cod" checked={formData.pttt === 'cod'} onChange={handleChange} className="w-4 h-4 accent-ink-900" />
+                    <Truck className="text-gray-500" size={24} />
+                    <div>
+                        <span className="font-medium block">Thanh toán khi nhận hàng (COD)</span>
+                        <span className="text-xs text-gray-500">Thanh toán bằng tiền mặt khi nhận hàng</span>
+                    </div>
+                </label>
+
+                <label className={`flex items-center gap-3 p-4 border rounded-lg cursor-pointer transition-all ${formData.pttt === 'bank' ? 'border-ink-900 bg-gray-50 ring-1 ring-ink-900' : 'border-gray-200 hover:border-gray-300'}`}>
+                    <input type="radio" name="pttt" value="bank" checked={formData.pttt === 'bank'} onChange={handleChange} className="w-4 h-4 accent-ink-900" />
+                    <CreditCard className="text-gray-500" size={24} />
+                    <div>
+                        <span className="font-medium block">Chuyển khoản ngân hàng (SePay)</span>
+                        <span className="text-xs text-gray-500">Quét mã VietQR qua ứng dụng ngân hàng</span>
+                    </div>
+                </label>
+
+                
              </div>
           </div>
         </div>

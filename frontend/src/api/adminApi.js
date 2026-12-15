@@ -34,7 +34,20 @@ export const adminApi = {
   updateOrderInfo: (id, data) => axiosClient.put(`/admin/orders/${id}/info`, data),
 
   // ================= ĐÁNH GIÁ (MỚI THÊM) =================
-  getReviews: () => axiosClient.get('/admin/reviews'),
-  updateReviewStatus: (id, status) => axiosClient.put(`/admin/reviews/${id}/status`, { status }),
+  getReviews: (params) => axiosClient.get('/admin/reviews', { params }),
+    updateReviewStatus: (id, status) => axiosClient.put(`/admin/reviews/${id}/status`, { status }),
   deleteReview: (id) => axiosClient.delete(`/admin/reviews/${id}`),
+
+    // DASHBOARD
+  getDashboardStats: () => axiosClient.get('/admin/dashboard'),
+
+    // COUPONS
+  getCoupons: () => axiosClient.get('/admin/coupons'),
+  deleteCoupon: (id) => axiosClient.delete(`/admin/coupons/${id}`),
+
+    // COUPONS
+  getCoupons: () => axiosClient.get('/admin/coupons'),
+  createCoupon: (data) => axiosClient.post('/admin/coupons', data),
+  updateCoupon: (id, data) => axiosClient.put(`/admin/coupons/${id}`, data),
+  deleteCoupon: (id) => axiosClient.delete(`/admin/coupons/${id}`),
 };

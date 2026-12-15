@@ -1,7 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Plus, Trash2, ArrowLeft, Save } from 'lucide-react';
+import { Plus, Trash2, ArrowLeft, Save, RefreshCw } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
+
+// Hàm sinh mã SKU ngẫu nhiên (VD: SP-A8B2C9)
+const generateSKU = () => {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let result = 'SP-';
+  for (let i = 0; i < 6; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+};
 
 export default function AdminProductForm() {
   const { id } = useParams();
@@ -14,29 +24,39 @@ export default function AdminProductForm() {
   // State Form
   const [formData, setFormData] = useState({
     name: '', category_id: '', brand_id: '', description: '', status: 'active',
-    images: [{ url: '', color_id: '' }], // Mảng ảnh theo màu
-    discount_percent: '', discount_start: '', discount_end: ''
+    images: [{ url: '', color_id: '' }], 
+    discount_percent: '', 
+    discount_start: '',   
+    discount_end: ''      
   });
   
   // State Biến thể
   const [variants, setVariants] = useState([
-    { size_id: '', color_id: '', sku: '', price: '', stock_quantity: '' }
+    { size_id: '', color_id: '', sku: generateSKU(), price: '', stock_quantity: '' }
   ]);
+
+  // State chứa lỗi
+  const [errors, setErrors] = useState({});
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const dropRes = await adminApi.getDropdownData();
+        
+        // Tự động sắp xếp màu theo bảng chữ cái A-Z
+        const sortedColors = (dropRes?.colors || []).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+
         setDropdowns({
           sizes: dropRes?.sizes || [],
-          colors: dropRes?.colors || [],
+          colors: sortedColors,
           categories: dropRes?.categories || [],
           brands: dropRes?.brands || [],
         });
 
-                if (isEdit) {
+        if (isEdit) {
           const prodRes = await adminApi.getProductDetail(id);
           const p = prodRes.data;
+          
           const formatDateTime = (dateString) => {
             if (!dateString) return '';
             const date = new Date(dateString);
@@ -59,12 +79,8 @@ export default function AdminProductForm() {
           });
           
           setVariants(p.variants?.length > 0 ? p.variants.map(v => ({
-            size_id: v.size_id, 
-            color_id: v.color_id, 
-            sku: v.sku, 
-            price: v.price, 
-            stock_quantity: v.stock_quantity
-          })) : [{ size_id: '', color_id: '', sku: '', price: '', stock_quantity: '' }]);
+            size_id: v.size_id, color_id: v.color_id, sku: v.sku, price: v.price, stock_quantity: v.stock_quantity
+          })) : [{ size_id: '', color_id: '', sku: generateSKU(), price: '', stock_quantity: '' }]);
         }
       } catch (error) {
         console.error("Lỗi lấy dữ liệu", error);
@@ -73,16 +89,35 @@ export default function AdminProductForm() {
     fetchData();
   }, [id, isEdit]);
 
-  // ================= CÁC HÀM XỬ LÝ BIẾN THỂ =================
+  // ================= XỬ LÝ BIẾN THỂ =================
   const handleVariantChange = (index, field, value) => {
+    // CHẶN NHẬP CHỮ VÀ KÝ TỰ CHO GIÁ BÁN VÀ TỒN KHO
+    if (field === 'price' || field === 'stock_quantity') {
+      // Dùng Regex chỉ giữ lại các con số từ 0-9 (xóa mọi chữ cái, dấu chấm, dấu trừ...)
+      value = value.replace(/[^0-9]/g, '');
+    }
+
     const newVariants = [...variants];
     newVariants[index][field] = value;
     setVariants(newVariants);
+
+    // Kiểm tra báo lỗi (Dù đã chặn nhập chữ nhưng vẫn giữ lại phòng trường hợp dán số âm)
+    if (field === 'price' || field === 'stock_quantity') {
+      const errorKey = `${index}-${field}`;
+      if (Number(value) < 0) {
+        setErrors(prev => ({ ...prev, [errorKey]: 'Không được nhập số âm' }));
+      } else {
+        setErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[errorKey];
+          return newErrors;
+        });
+      }
+    }
   };
 
-  // Hàm thêm biến thể (Đã bị thiếu trong code của bạn)
   const addVariant = () => {
-    setVariants([...variants, { size_id: '', color_id: '', sku: '', price:'', stock_quantity: '' }]);
+    setVariants([...variants, { size_id: '', color_id: '', sku: generateSKU(), price: '', stock_quantity: '' }]);
   };
 
   const removeVariant = (index) => {
@@ -93,7 +128,13 @@ export default function AdminProductForm() {
     }
   };
 
-  // ================= CÁC HÀM XỬ LÝ ẢNH =================
+  const regenerateSKU = (index) => {
+    const newVariants = [...variants];
+    newVariants[index].sku = generateSKU();
+    setVariants(newVariants);
+  };
+
+  // ================= XỬ LÝ ẢNH =================
   const handleImageChange = (index, field, value) => {
     const newImages = [...formData.images];
     newImages[index][field] = value;
@@ -113,11 +154,23 @@ export default function AdminProductForm() {
   // ================= SUBMIT FORM =================
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (Object.keys(errors).length > 0) {
+      return alert('Vui lòng kiểm tra lại giá bán và tồn kho, không được nhập số âm!');
+    }
+
     try {
       setLoading(true);
-      // Lọc bỏ những ảnh chưa nhập URL
       const validImages = formData.images.filter(img => img.url.trim() !== '');
-      const payload = { ...formData, images: validImages, variants };
+      
+      const payload = { 
+        ...formData, 
+        images: validImages, 
+        variants,
+        discount_percent: formData.discount_percent || null,
+        discount_start: formData.discount_start || null,
+        discount_end: formData.discount_end || null
+      };
       
       if (isEdit) {
         await adminApi.updateProduct(id, payload);
@@ -149,34 +202,11 @@ export default function AdminProductForm() {
               <input type="text" required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-ink-900 outline-none" />
             </div>
             
-                        <div>
+            <div>
               <label className="block text-sm font-medium mb-1">Danh mục *</label>
-              <select 
-                required 
-                value={formData.category_id} 
-                onChange={e => setFormData({...formData, category_id: e.target.value})} 
-                className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-ink-900 outline-none bg-white"
-              >
+              <select required value={formData.category_id} onChange={e => setFormData({...formData, category_id: e.target.value})} className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-ink-900 outline-none bg-white">
                 <option value="">-- Chọn danh mục --</option>
-                {/* Lặp qua các danh mục cha */}
-                {dropdowns.categories.filter(c => !c.parent_id).map(parent => {
-                  // Tìm các danh mục con của danh mục cha này
-                  const children = dropdowns.categories.filter(c => c.parent_id === parent.id);
-                  
-                  if (children.length > 0) {
-                    // Nếu có danh mục con -> Dùng optgroup để nhóm, không cho chọn cha
-                    return (
-                      <optgroup key={parent.id} label={parent.name}>
-                        {children.map(child => (
-                          <option key={child.id} value={child.id}>{child.name}</option>
-                        ))}
-                      </optgroup>
-                    );
-                  } else {
-                    // Nếu danh mục cha không có con -> Cho phép chọn bình thường
-                    return <option key={parent.id} value={parent.id}>{parent.name}</option>;
-                  }
-                })}
+                {dropdowns.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             
@@ -188,9 +218,6 @@ export default function AdminProductForm() {
               </select>
             </div>
             
-                
-
-
             <div>
               <label className="block text-sm font-medium mb-1">Trạng thái</label>
               <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})} className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-ink-900 outline-none bg-white">
@@ -209,15 +236,15 @@ export default function AdminProductForm() {
           <div className="md:col-span-2 border-t pt-4 mt-4">
             <div className="flex justify-between items-center mb-3">
               <label className="block text-sm font-bold text-gray-700">Danh sách ảnh (Gắn theo Màu sắc)</label>
-              <button type="button" onClick={addImage} className="text-xs text-blue-600 font-medium hover:underline flex items-center gap-1">
-                <Plus size={14} /> Thêm ảnh
+              <button type="button" onClick={addImage} className="text-sm text-black-600 font-medium hover:underline flex items-center gap-1">
+                 Thêm ảnh
               </button>
             </div>
             
             {formData.images.map((img, index) => (
               <div key={index} className="flex gap-3 mb-2 items-center">
                 <input 
-                  type="text" placeholder="Nhập URL ảnh..." required
+                  type="text" placeholder="Thêm ảnh " required
                   value={img.url} onChange={e => handleImageChange(index, 'url', e.target.value)}
                   className="flex-1 border rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-ink-900 outline-none" 
                 />
@@ -229,8 +256,8 @@ export default function AdminProductForm() {
                   {dropdowns.colors.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
                 {formData.images.length > 1 && (
-                  <button type="button" onClick={() => removeImage(index)} className="p-2 text-red-500 hover:bg-red-50 rounded">
-                    <Trash2 size={18} />
+                  <button type="button" onClick={() => removeImage(index)} className="p-2 text-black-500 hover:bg-white-100 rounded">
+                    Xóa
                   </button>
                 )}
               </div>
@@ -241,15 +268,15 @@ export default function AdminProductForm() {
         {/* PHẦN 2: BIẾN THỂ */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <div className="flex justify-between items-center border-b pb-2 mb-4">
-            <h2 className="font-bold text-lg">2. Biến thể (Kích cỡ & Màu sắc)</h2>
-            <button type="button" onClick={addVariant} className="text-sm text-blue-600 font-medium flex items-center gap-1 hover:underline">
-              <Plus size={16} /> Thêm biến thể
+            <h2 className="font-bold text-lg"> Biến thể (Kích cỡ & Màu sắc)</h2>
+            <button type="button" onClick={addVariant} className="text-sm text-black-600 font-medium flex items-center gap-1 hover:underline">
+               Thêm biến thể
             </button>
           </div>
           
           <div className="space-y-3">
             {variants.map((variant, index) => (
-              <div key={index} className="flex flex-wrap md:flex-nowrap gap-3 items-end bg-gray-50 p-3 rounded-lg border">
+              <div key={index} className="flex flex-wrap md:flex-nowrap gap-3 items-start bg-white-50 p-3 rounded-lg border">
                 <div className="w-full md:w-1/5">
                   <label className="block text-xs font-medium mb-1">Kích cỡ</label>
                   <select required value={variant.size_id} onChange={e => handleVariantChange(index, 'size_id', e.target.value)} className="w-full border rounded px-2 py-1.5 text-sm bg-white">
@@ -266,40 +293,85 @@ export default function AdminProductForm() {
                 </div>
                 <div className="w-full md:w-1/5">
                   <label className="block text-xs font-medium mb-1">Mã SKU *</label>
-                  <input type="text" required value={variant.sku} onChange={e => handleVariantChange(index, 'sku', e.target.value)} className="w-full border rounded px-2 py-1.5 text-sm" placeholder="VD: AT-DEN-M" />
+                  <div className="flex gap-1">
+                    <input type="text" required value={variant.sku} onChange={e => handleVariantChange(index, 'sku', e.target.value)} className="w-full border rounded px-2 py-1.5 text-sm" placeholder="VD: SP-XXXXXX" />
+                    <button type="button" onClick={() => regenerateSKU(index)} className="bg-gray-100 hover:bg-gray-200 border rounded px-2 py-1.5 text-gray-600 transition" title="Tạo lại mã SKU ngẫu nhiên">
+                      <RefreshCw size={14} />
+                    </button>
+                  </div>
                 </div>
                 <div className="w-full md:w-1/5">
-                  <label className="block text-xs font-medium mb-1">Giá bán</label>
-                  <input type="number" required value={variant.price} onChange={e => handleVariantChange(index, 'price', e.target.value)} className="w-full border rounded px-2 py-1.5 text-sm" />
+                  <label className="block text-xs font-medium mb-1">Giá bán (VNĐ)</label>
+                  {/* Đã đổi thành type="text" và inputMode="numeric" để chặn tuyệt đối chữ cái */}
+                  <input 
+                    type="text" 
+                    inputMode="numeric"
+                    required 
+                    value={variant.price} 
+                    onChange={e => handleVariantChange(index, 'price', e.target.value)} 
+                    className={`w-full border rounded px-2 py-1.5 text-sm ${errors[`${index}-price`] ? 'border-red-500' : ''}`} 
+                
+                  />
+                  {errors[`${index}-price`] && <p className="text-red-500 text-[11px] mt-1">{errors[`${index}-price`]}</p>}
                 </div>
                 <div className="w-full md:w-1/5">
                   <label className="block text-xs font-medium mb-1">Tồn kho</label>
-                  <input type="number" required value={variant.stock_quantity} onChange={e => handleVariantChange(index, 'stock_quantity', e.target.value)} className="w-full border rounded px-2 py-1.5 text-sm" />
+                  {/* Đã đổi thành type="text" và inputMode="numeric" để chặn tuyệt đối chữ cái */}
+                  <input 
+                    type="text" 
+                    inputMode="numeric"
+                    required 
+                    value={variant.stock_quantity} 
+                    onChange={e => handleVariantChange(index, 'stock_quantity', e.target.value)} 
+                    className={`w-full border rounded px-2 py-1.5 text-sm ${errors[`${index}-stock_quantity`] ? 'border-red-500' : ''}`} 
+          
+                  />
+                  {errors[`${index}-stock_quantity`] && <p className="text-red-500 text-[11px] mt-1">{errors[`${index}-stock_quantity`]}</p>}
                 </div>
-                <button type="button" onClick={() => removeVariant(index)} className="p-2 text-red-500 hover:bg-red-100 rounded"><Trash2 size={16} /></button>
+                
+                <div className="w-full md:w-auto flex items-center pt-4">
+                  <button type="button" onClick={() => removeVariant(index)} className="p-2 text-black-500 hover:bg-white-100 rounded" title="Xóa biến thể">
+                    Xóa
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         </div>
 
         {/* PHẦN 3: FLASH SALE */}
-        <div className="bg-orange-50 border border-orange-200 p-6 rounded-xl shadow-sm">
-          <h2 className="font-bold text-lg text-orange-800 border-b border-orange-200 pb-2 mb-4">3. Cấu hình Flash Sale</h2>
+        <div className="bg-red-100 border border-black-200 p-6 rounded-xl shadow-sm">
+          <h2 className="font-bold text-lg text-white-800 border-b border-black-200 pb-2 mb-4 "> Flash Sale sản phẩm </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-orange-900 mb-1">Giảm giá (%)</label>
-              <input type="number" min="0" max="100" value={formData.discount_percent} onChange={e => setFormData({...formData, discount_percent: e.target.value})} className="w-full border border-orange-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500 outline-none" placeholder="VD: 20" />
+              <label className="block text-sm font-medium text-black-900 mb-1">Giảm giá (%)</label>
+              <input 
+                type="number" min="0" max="100" 
+                value={formData.discount_percent} 
+                onChange={e => setFormData({...formData, discount_percent: e.target.value})} 
+                className="w-full border border-black-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500 outline-none" 
+                placeholder="VD: 10%" 
+              />
             </div>
             <div>
-              <label className="block text-sm font-medium text-orange-900 mb-1">Bắt đầu</label>
-              <input type="datetime-local" value={formData.discount_start} onChange={e => setFormData({...formData, discount_start: e.target.value})} className="w-full border border-orange-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500 outline-none" />
+              <label className="block text-sm font-medium text-black-900 mb-1">Bắt đầu</label>
+              <input 
+                type="datetime-local" 
+                value={formData.discount_start} 
+                onChange={e => setFormData({...formData, discount_start: e.target.value})} 
+                className="w-full border border-black-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500 outline-none" 
+              />
             </div>
             <div>
-              <label className="block text-sm font-medium text-orange-900 mb-1">Kết thúc</label>
-              <input type="datetime-local" value={formData.discount_end} onChange={e => setFormData({...formData, discount_end: e.target.value})} className="w-full border border-orange-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500 outline-none" />
+              <label className="block text-sm font-medium text-black-900 mb-1">Kết thúc</label>
+              <input 
+                type="datetime-local" 
+                value={formData.discount_end} 
+                onChange={e => setFormData({...formData, discount_end: e.target.value})} 
+                className="w-full border border-black-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500 outline-none" 
+              />
             </div>
           </div>
-          <p className="text-xs text-orange-700 mt-2">* Bỏ trống ô % nếu sản phẩm không chạy Flash Sale.</p>
         </div>
 
         <div className="flex justify-end gap-4">

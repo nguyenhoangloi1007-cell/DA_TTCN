@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react'; // Thêm useRef
 import { Link, useParams } from 'react-router-dom';
-import { Star, Minus, Plus, ShoppingBag, Truck, RefreshCw, ShieldCheck, Loader2 } from 'lucide-react';
+import { Star, Minus, Plus, ShoppingBag, Truck, RefreshCw, ShieldCheck, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getProductDetail, getProductReviews, submitReview } from '../api/clientApi';
 import { useCartStore } from '../store/useCartStore';
 import { useAuthStore } from '../store/useAuthStore';
@@ -29,6 +29,16 @@ export default function ProductDetailPage() {
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+
+  // Tham chiếu đến thanh trượt sản phẩm liên quan
+  const relatedSliderRef = useRef(null);
+  
+  const scrollRelated = (direction) => {
+    if (relatedSliderRef.current) {
+      const scrollAmount = relatedSliderRef.current.clientWidth / 4; // Trượt 1 ô (1/4 chiều rộng)
+      relatedSliderRef.current.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
+    }
+  };
 
   // Fetch dữ liệu sản phẩm và đánh giá
   useEffect(() => {
@@ -336,14 +346,54 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      {/* GỢI Ý SẢN PHẨM LIÊN QUAN */}
+      {/* GỢI Ý SẢN PHẨM LIÊN QUAN (Dạng thanh trượt ngang) */}
       {relatedProducts.length > 0 && (
         <div className="w-full lg:w-[70%] max-w-[1400px] mx-auto px-4 md:px-0 mt-16 mb-10">
           <div className="border-t border-ink-200 pt-10">
             <h2 className="text-xl font-extrabold uppercase mb-6 text-center">Sản phẩm liên quan</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-              {relatedProducts.map((p) => <ProductCard key={p.id} product={p} />)}
+            
+            <div className="relative">
+              {/* Nút Trượt Trái */}
+              {relatedProducts.length > 4 && (
+                <button 
+                  onClick={() => scrollRelated(-1)} 
+                  className="absolute left-0 top-1/2 -translate-y-1/2 -ml-4 z-10 bg-white p-2 rounded-full shadow-md border border-gray-100 hover:bg-gray-50 hover:scale-110 transition-all text-gray-700"
+                >
+                  <ChevronLeft size={24} />
+                </button>
+              )}
+
+              {/* Thanh trượt chứa sản phẩm */}
+              <div 
+                ref={relatedSliderRef}
+                className="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth"
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }} // Ẩn thanh cuộn trên Firefox/IE
+              >
+                {/* CSS ẩn thanh cuộn trên Chrome/Safari */}
+                <style>{`.flex::-webkit-scrollbar { display: none; }`}</style>
+                
+                {relatedProducts.map((p) => (
+                  <div 
+                    key={p.id} 
+                    // Chiều rộng: Mobile 2 cột (50%), Desktop 4 cột (25%)
+                    className="min-w-[calc(50%-0.5rem)] sm:min-w-[calc(33.333%-0.66rem)] md:min-w-[calc(25%-0.75rem)] snap-start"
+                  >
+                    <ProductCard product={p} />
+                  </div>
+                ))}
+              </div>
+
+              {/* Nút Trượt Phải */}
+              {relatedProducts.length > 4 && (
+                <button 
+                  onClick={() => scrollRelated(1)} 
+                  className="absolute right-0 top-1/2 -translate-y-1/2 -mr-4 z-10 bg-white p-2 rounded-full shadow-md border border-gray-100 hover:bg-gray-50 hover:scale-110 transition-all text-gray-700"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              )}
             </div>
+            
           </div>
         </div>
       )}

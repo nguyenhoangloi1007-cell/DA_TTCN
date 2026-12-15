@@ -44,8 +44,9 @@ useEffect(() => {
           {/* Đã đổi Collection thành Liên hệ */}
           <Link to="/lien-he" className="hover:text-red-700 transition-colors">Liên hệ</Link>
           <Link to="/gioi-thieu" className="hover:text-red-700 transition-colors">Giới thiệu</Link>
-          <Link to="/khuyen-mai" className="hover:text-red-700 transition-colors">Khuyến mãi</Link>
-        </nav>
+<Link to="/khuyen-mai" className="hover:text-red-700 transition-colors text-red-700">
+  Khuyến mãi
+</Link>        </nav>
 
         {/* Khu vực Tìm kiếm & Icons */}
         <div className="flex items-center gap-5 text-ink-900">

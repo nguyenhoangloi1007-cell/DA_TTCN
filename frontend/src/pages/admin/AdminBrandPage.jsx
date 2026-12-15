@@ -75,7 +75,7 @@ export default function AdminBrandPage() {
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-gray-900">Quản lý Thương hiệu</h1>
         <button onClick={handleAdd} className="bg-ink-900 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-black transition font-medium shadow-sm">
-          <Plus size={18} /> Thêm Thương hiệu
+           Thêm Thương hiệu mới 
         </button>
       </div>
 
@@ -85,33 +85,33 @@ export default function AdminBrandPage() {
             <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider border-b border-gray-100">
               <th className="p-4 font-semibold w-16">ID</th>
               <th className="p-4 font-semibold">Tên Thương hiệu</th>
-              <th className="p-4 font-semibold">Đường dẫn (Slug)</th>
+              {/* Đã xóa cột Đường dẫn (Slug) ở đây */}
               <th className="p-4 font-semibold">Trạng thái</th>
               <th className="p-4 font-semibold text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {loading ? (
-              <tr><td colSpan="5" className="p-8 text-center text-gray-500">Đang tải dữ liệu...</td></tr>
+              <tr><td colSpan="4" className="p-8 text-center text-gray-500">Đang tải dữ liệu...</td></tr>
             ) : brands.length === 0 ? (
-              <tr><td colSpan="5" className="p-8 text-center text-gray-500">Chưa có thương hiệu nào.</td></tr>
+              <tr><td colSpan="4" className="p-8 text-center text-gray-500">Chưa có thương hiệu nào.</td></tr>
             ) : (
               brands.map((brand) => (
                 <tr key={brand.id} className="hover:bg-gray-50 transition-colors">
                   <td className="p-4 text-gray-600 font-medium">#{brand.id}</td>
                   <td className="p-4 font-bold text-gray-900">{brand.name}</td>
-                  <td className="p-4 text-gray-500 text-sm">{brand.slug}</td>
+                  {/* Đã xóa dòng hiển thị brand.slug ở đây */}
                   <td className="p-4">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${brand.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                    <span className={`px-2.5 py-1 rounded-full text-300  ${brand.status === 'active' ? 'bg-black-100 text-black-700' : 'bg-red-100 text-red-700'}`}>
                       {brand.status === 'active' ? 'Hoạt động' : 'Đã ẩn'}
                     </span>
                   </td>
                   <td className="p-4 flex justify-end gap-2">
-                    <button onClick={() => handleEdit(brand)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Sửa">
-                      <Edit size={18} />
+                    <button onClick={() => handleEdit(brand)} className="p-2 text-black-600 hover:bg-black-50 rounded-lg transition-colors" title="Sửa">
+                      Sửa 
                     </button>
-                    <button onClick={() => handleDelete(brand.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Xóa">
-                      <Trash2 size={18} />
+                    <button onClick={() => handleDelete(brand.id)} className="p-2 text-black-600 hover:bg-black-50 rounded-lg transition-colors" title="Xóa">
+                      Xóa
                     </button>
                   </td>
                 </tr>

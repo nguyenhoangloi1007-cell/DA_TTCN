@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Eye, X, Loader2, Edit, Save, CreditCard } from 'lucide-react';
+import { Search, X, Loader2, Edit, Save, CreditCard } from 'lucide-react';
 import { adminApi } from '../../api/adminApi';
 
 export default function AdminOrderPage() {
@@ -93,32 +93,42 @@ export default function AdminOrderPage() {
     }
   };
 
+  // Hàm xử lý xóa đơn hàng
+  const handleDelete = async (id) => {
+    if (window.confirm('Bạn có chắc chắn muốn xóa đơn hàng này? Thao tác này không thể hoàn tác!')) {
+      try {
+        await adminApi.deleteOrder(id);
+        fetchOrders(); // Tải lại danh sách
+      } catch (error) {
+        alert(error.message || 'Xóa đơn hàng thất bại');
+      }
+    }
+  };
+
   const formatPrice = (price) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
   const formatDate = (dateString) => new Date(dateString).toLocaleString('vi-VN');
 
   // Các hàm hiển thị trạng thái đơn hàng
   const statusMap = {
-    pending: { label: 'Chờ xử lý', color: 'bg-yellow-100 text-yellow-700' },
-    confirmed: { label: 'Đã xác nhận', color: 'bg-blue-100 text-blue-700' },
-    shipping: { label: 'Đang giao', color: 'bg-indigo-100 text-indigo-700' },
-    delivered: { label: 'Đã giao', color: 'bg-green-100 text-green-700' },
-    cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' },
+    pending: { label: 'Chờ xử lý', color: 'bg-white-100 text-black-700' },
+    confirmed: { label: 'Đã xác nhận', color: 'bg-white-100 text-black-700' },
+    shipping: { label: 'Đang giao', color: 'bg-white-100 text-black700' },
+    delivered: { label: 'Đã giao', color: 'bg-grey-100 text-green-700' },
+    cancelled: { label: 'Đã hủy', color: 'bg-grey-100 text-red-700' },
   };
 
   // Các hàm hiển thị Phương thức thanh toán
   const paymentMethodMap = {
-    cod: 'Thanh toán khi nhận hàng (COD)',
-    bank_transfer: 'Chuyển khoản ngân hàng',
-    momo: 'Ví điện tử MoMo',
-    vnpay: 'Cổng thanh toán VNPay'
+    cod: 'Thanh toán khi nhận hàng ',
+    bank: 'Chuyển khoản ngân hàng',
   };
 
   // Các hàm hiển thị Trạng thái thanh toán
   const getPaymentStatusBadge = (status) => {
     switch(status) {
-      case 'paid': return <span className="text-green-600 font-bold flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-green-600"></div> Đã thanh toán</span>;
-      case 'unpaid': return <span className="text-orange-500 font-bold flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-orange-500"></div> Chưa thanh toán</span>;
-      case 'refunded': return <span className="text-gray-500 font-bold flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-gray-500"></div> Đã hoàn tiền</span>;
+      case 'paid': return <span className="text-black-600 font-bold flex items-center gap-1"><div className="w-2 h-2 rounded-full "></div> Đã thanh toán</span>;
+      case 'unpaid': return <span className="text-black-500 font-bold flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-black-500"></div> Chưa thanh toán</span>;
+      case 'refunded': return <span className="text-gray-500 font-bold flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-black-500"></div> Đã hoàn tiền</span>;
       default: return <span className="text-gray-500">{status}</span>;
     }
   };
@@ -190,8 +200,8 @@ export default function AdminOrderPage() {
                     <p className="font-medium text-gray-900">{order.recipient_name}</p>
                     <p className="text-sm text-gray-500">{order.recipient_phone}</p>
                   </td>
-                  <td className="p-4 text-sm text-gray-600">{formatDate(order.created_at)}</td>
-                  <td className="p-4 font-bold text-red-600">{formatPrice(order.total)}</td>
+                  <td className="p-4 text-100 text-black-600">{formatDate(order.created_at)}</td>
+                  <td className="p-4  text-black-600">{formatPrice(order.total)}</td>
                   
                   {/* CỘT THANH TOÁN MỚI */}
                   <td className="p-4">
@@ -213,9 +223,20 @@ export default function AdminOrderPage() {
                       <option value="cancelled">Hủy đơn</option>
                     </select>
                   </td>
-                  <td className="p-4 flex justify-end">
-                    <button onClick={() => handleViewDetail(order.id)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1 text-sm font-medium">
-                      <Eye size={16} /> Chi tiết
+                  
+                  {/* ĐÃ SỬA PHẦN THAO TÁC */}
+                  <td className="p-4 flex justify-end gap-2 items-center">
+                    <button 
+                      onClick={() => handleViewDetail(order.id)} 
+                      className="p-2 text-black-600 rounded-lg transition-colors flex items-center gap-1 text-sm font-medium hover:bg-gray-100"
+                    >
+                       Sửa
+                    </button>
+                    <button 
+                      onClick={() => handleDelete(order.id)} 
+                      className="p-2 text-black-600 rounded-lg transition-colors flex items-center gap-1 text-sm font-medium hover:bg-gray-100"
+                    >
+                       Xóa
                     </button>
                   </td>
                 </tr>
@@ -225,7 +246,7 @@ export default function AdminOrderPage() {
         </table>
       </div>
 
-      {/* MODAL CHI TIẾT ĐƠN HÀNG & SỬA THÔNG TIN */}
+      {/* MODAL CHI TIẾT ĐƠN HÀNG & SỬA THÔNG TIN (Giữ nguyên) */}
       {selectedOrder && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -237,12 +258,12 @@ export default function AdminOrderPage() {
             <div className="p-6 overflow-y-auto flex-1 space-y-6">
               
               {/* KHỐI THÔNG TIN GIAO HÀNG */}
-              <div className="bg-blue-50/50 p-4 rounded-lg border border-blue-100 relative">
+              <div className=" p-4 rounded-lg border border-blue-100 relative">
                 <div className="flex justify-between items-center mb-2">
-                  <h3 className="font-bold text-sm uppercase text-blue-800">Thông tin giao hàng</h3>
+                  <h3 className="font-bold text-sm uppercase text-black-800">Thông tin giao hàng</h3>
                   {!isEditingInfo && !['delivered', 'cancelled'].includes(selectedOrder.status) && (
-                    <button onClick={() => setIsEditingInfo(true)} className="text-xs text-blue-600 font-bold flex items-center gap-1 hover:underline">
-                      <Edit size={14} /> Sửa
+                    <button onClick={() => setIsEditingInfo(true)} className="text-300 text-black-800  flex items-center gap-1 hover:underline">
+                       Sửa
                     </button>
                   )}
                 </div>
@@ -297,10 +318,10 @@ export default function AdminOrderPage() {
                 )}
               </div>
 
-              {/* KHỐI THÔNG TIN THANH TOÁN MỚI */}
+              {/* KHỐI THÔNG TIN THANH TOÁN */}
               <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
                 <h3 className="font-bold text-sm uppercase mb-3 text-gray-800 flex items-center gap-2">
-                  <CreditCard size={16} /> Thông tin thanh toán
+                   Thông tin thanh toán
                 </h3>
                 <div className="grid grid-cols-2 gap-4">
                    <div>
@@ -336,7 +357,7 @@ export default function AdminOrderPage() {
 
               <div className="border-t pt-4 flex justify-between items-center text-lg">
                 <span className="font-bold">Tổng thanh toán:</span>
-                <span className="font-black text-red-600">{formatPrice(selectedOrder.total)}</span>
+                <span className="font-black text-black-600">{formatPrice(selectedOrder.total)}</span>
               </div>
             </div>
             

@@ -14,10 +14,10 @@ class HomeController extends Controller
 
     public function index()
     {
-        // 1. Lấy 5 danh mục gốc
+        // Lấy 5 danh mục gốc
         $categories = Category::active()->root()->orderBy('sort_order')->take(5)->get();
 
-        // 2. Lấy 8 sản phẩm nổi bật (Thêm 'brand' vào with)
+        // Lấy sản phẩm nổi bật
         $featuredProducts = Product::active()
             ->featured()
             ->with(['images', 'variants', 'discounts', 'brand'])
@@ -25,21 +25,21 @@ class HomeController extends Controller
             ->take(8)
             ->get();
 
-        // 3. Lấy 8 sản phẩm mới nhất (Thêm 'brand' vào with)
+        // Lấy sản phẩm mới nhất
         $newProducts = Product::active()
             ->with(['images', 'variants', 'discounts', 'brand'])
             ->orderBy('created_at', 'desc')
             ->take(8)
             ->get();
 
-        // 4. Lấy 8 sản phẩm bán chạy (Thêm 'brand' vào with)
+        // Lấy sản phẩm bán chạy
         $bestSellers = Product::active()
             ->with(['images', 'variants', 'discounts', 'brand'])
             ->orderBy('sold_count', 'desc')
             ->take(8)
             ->get();
 
-        // 5. Lấy 8 sản phẩm Flash Sale (Thêm 'brand' vào with)
+        // Lấy sản phẩm Flash Sale
         $flashSales = Product::active()
             ->whereHas('discounts', function($query) {
                 $query->where('status', 1)

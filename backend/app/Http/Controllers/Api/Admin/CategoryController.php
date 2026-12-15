@@ -13,9 +13,8 @@ class CategoryController extends Controller
 
     public function index()
     {
-        $categories = Category::with('parent')->orderBy('sort_order')->get();
-        return $this->success($categories, 'Lấy danh sách danh mục thành công');
-    }
+$categories = Category::with('parent')->orderBy('id', 'desc')->get();
+        return $this->success($categories, 'Lấy danh sách danh mục thành công');    }
 
     public function store(CategoryRequest $request)
     {

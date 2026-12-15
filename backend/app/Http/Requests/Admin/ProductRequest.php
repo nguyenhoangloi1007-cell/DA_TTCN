@@ -28,7 +28,7 @@ class ProductRequest extends FormRequest
             'variants.*.price' => 'required|numeric|min:0',
             'variants.*.stock_quantity' => 'required|integer|min:0',
 
-            // Flash Sale
+            // Validate Flash Sale
             'discount_percent' => 'nullable|integer|min:0|max:100',
             'discount_start' => 'nullable|date',
             'discount_end' => 'nullable|date|after_or_equal:discount_start',

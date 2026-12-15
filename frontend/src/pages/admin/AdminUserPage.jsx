@@ -135,11 +135,11 @@ export default function AdminUserPage() {
                   <tr key={u.id} className="hover:bg-gray-50 transition-colors">
                     <td className="p-4 text-gray-600 font-medium">#{u.id}</td>
                     <td className="p-4">
-                      <p className="font-bold text-gray-900">{u.name} {isMe && <span className="text-xs text-blue-500">(Bạn)</span>}</p>
+                      <p className="font-bold text-gray-900">{u.name} {isMe && <span className="text-xs text-blACK-500">(Bạn)</span>}</p>
                     </td>
                     <td className="p-4 text-sm">
-                      <p className="text-gray-900">{u.email}</p>
-                      <p className="text-gray-500">{u.phone || 'Chưa có SĐT'}</p>
+                      <p className="text-black-900">{u.email}</p>
+                      <p className="text-black-500">{u.phone || 'Chưa có SĐT'}</p>
                     </td>
                     <td className="p-4 text-sm text-gray-600">{u.created_at}</td>
                     <td className="p-4">
@@ -147,14 +147,14 @@ export default function AdminUserPage() {
                         value={u.role}
                         onChange={(e) => handleChangeRole(u, e.target.value)}
                         disabled={isMe}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold outline-none border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${u.role === 'admin' ? 'bg-purple-100 text-purple-700 border-purple-200' : 'bg-gray-100 text-gray-700 border-gray-200'}`}
+                        className={`px-3 py-1.5 rounded-lg text-sm outline-none border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${u.role === 'admin' ? ' text-red-700 bg-grey-200 border-grey-200' : 'bg-gray-100 text-black-700 border-gray-200'}`}
                       >
                         <option value="customer">Khách hàng</option>
                         <option value="admin">Quản trị viên</option>
                       </select>
                     </td>
                     <td className="p-4">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${u.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${u.status === 'active' ? ' text-black-700' : ' text-black-700'}`}>
                         {u.status === 'active' ? 'Hoạt động' : 'Đã khóa'}
                       </span>
                     </td>
@@ -162,20 +162,20 @@ export default function AdminUserPage() {
                       {/* Nút Sửa */}
                       <button 
                         onClick={() => handleEditClick(u)} 
-                        className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        className="p-2 text-black-600  rounded-lg transition-colors"
                         title="Sửa thông tin"
                       >
-                        <Edit size={18} />
+                        Sửa
                       </button>
 
                       {/* Nút Khóa/Mở khóa */}
                       <button 
                         onClick={() => handleToggleStatus(u)} 
                         disabled={isMe}
-                        className={`p-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${u.status === 'active' ? 'text-red-600 hover:bg-red-50' : 'text-green-600 hover:bg-green-50'}`}
+                        className={`p-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${u.status === 'active' ? 'text-black-600 ' : 'text-black-600 '}`}
                         title={u.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
                       >
-                        {u.status === 'active' ? <Lock size={18} /> : <Unlock size={18} />}
+                        {u.status === 'active' ? 'Khóa' : 'Mở khóa'}
                       </button>
                     </td>
                   </tr>
